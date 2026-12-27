@@ -35,6 +35,9 @@ jobs:
           ref: main
           path: unixnu
 
+      - name: Fetch DarwinBoot submodule (packed_ramdisk helper)
+        run: git -C unixnu submodule update --init --depth 1 drivers/DarwinBoot
+
       - name: Show base seed
         run: |
           ls -la seed
