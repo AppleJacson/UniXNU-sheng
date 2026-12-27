@@ -1,0 +1,50 @@
+name: grow-seed
+
+on:
+  workflow_dispatch:
+    inputs:
+      gib:
+        description: "Target Data container size in GiB"
+        required: true
+        default: "455"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  grow:
+    runs-on: macos-26
+    steps:
+      - name: Download base installation seed (run 52115361404)
+        uses: actions/download-artifact@v4
+        with:
+          name: installation-seed-macos-16k
+          run-id: 52115361404
+          github-token: ${{ github.token }}
+          path: seed
+
+      - name: Check out UniXNU (for seed-data-grow.py and packed_ramdisk)
+        uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          ref: main
+          path: unixnu
+
+      - name: Show base seed
+        run: |
+          ls -la seed
+          shasum -a 256 seed/data.dbr
+
+      - name: Grow seed (preserves Data volume UUID)
+        run: |
+          python3 unixnu/scripts/seed-data-grow.py --gib "${{ inputs.gib }}" seed/data.dbr "seed/data-${{ inputs.gib }}g.dbr"
+          ls -la seed
+          shasum -a 256 "seed/data-${{ inputs.gib }}g.dbr"
+
+      - name: Upload grown seed
+        uses: actions/upload-artifact@v4
+        with:
+          name: installation-seed-macos-16k-grow-${{ inputs.gib }}g
+          path: seed/data-${{ inputs.gib }}g.dbr
+          if-no-files-found: error
